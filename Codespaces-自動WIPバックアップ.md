@@ -187,3 +187,17 @@ git push origin --delete wip/feature/xxx
 | WIPブランチができない | `ps aux \| grep autosave` で起動確認、`git push origin HEAD:refs/heads/wip/test` が通るか確認 |
 | 新規ファイルが入っていない | `.gitignore` に該当していないか `git check-ignore -v <file>` で確認 |
 | 動作が止まった | `bash .devcontainer/autosave.sh "$PWD" &` で再起動 |
+
+
+## バックアップ対象から除外すべき「重いライブラリ置き場・ビルド成果物」と「機密情報・環境変数」
+
+| カテゴリー | 対象ディレクトリ / パターン | 理由・リスク |
+| --- | --- | --- |
+| **Node.js系** | `node_modules/`, `.npm/`, `.yarn/cache/`, `.pnp.*` | 容量が非常に大きく、コンテナ起動時に再生成できるため。 |
+| **Python系** | `__pycache__/`, `.venv/`, `venv/`, `env/`, `*.py[cod]`, `.pytest_cache/`, `.mypy_cache/` | バイナリや仮想環境などの不要なキャッシュ。コンテナ環境で再構築可能。 |
+| **Rust系** | `target/` | ビルド成果物でファイルサイズが巨大になりやすいため。 |
+| **Go系** | `vendor/` | モジュールをローカルにベンダーリングしていない限り不要なため。 |
+| **Java / その他** | `.gradle/`, `build/`, `dist/`, `out/`, `.next/`, `.nuxt/` | フレームワーク等の自動生成ビルド成果物。 |
+| **機密情報・環境変数** | `*.env`, `.env.*` (※ `.env.example` は除く) | APIキーやパスワードなどの情報漏洩（セキュリティリスク）を防ぐため。 |
+| **秘密鍵・証明書** | `*.pem`, `*.key`, `*.crt`, `id_rsa`, `id_ed25519`, `*.p12`, `*.jks` | リモートリポジトリへ誤って認証情報をプッシュしてしまうのを防ぐため。 |
+| **OS系一時ファイル** | `.DS_Store`, `Thumbs.db` | 不要なシステムメタデータ。 |
